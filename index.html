@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineFeed | Votre flux cinéma intelligent</title>
+    <meta name="description" content="Votre flux personnalisé de films avec match, découverte et recommandations">
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/x-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23c1121f'/><path d='M30,30 L70,30 L70,50 L50,70 L30,50 Z' fill='white'/></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Overlay de configuration initiale -->
+    <div id="setup-overlay" class="overlay active">
+        <div class="setup-card">
+            <div class="setup-header">
+                <div class="logo-wrapper">
+                    <span class="logo-icon">🎬</span>
+                    <h1 class="setup-title">Cine<span class="logo-accent">Feed</span></h1>
+                </div>
+                <p class="setup-subtitle">Votre flux cinéma intelligent</p>
+                <p class="setup-description">Configurez votre expérience personnalisée</p>
+            </div>
+            
+            <div class="setup-body">
+                <div class="form-group">
+                    <label for="username-input" class="form-label">
+                        <i class="fas fa-user-circle"></i> Pseudo Letterboxd
+                    </label>
+                    <input type="text" id="username-input" class="form-input" placeholder="ex: ya444" autocomplete="off">
+                    <small class="form-hint">Votre watchlist sera importée depuis watchlist_[pseudo].csv</small>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-calendar-alt"></i> Fréquence de réception
+                    </label>
+                    <div class="days-selector">
+                        <label class="day-option">
+                            <input type="checkbox" value="1">
+                            <span class="day-label">Lun</span>
+                        </label>
+                        <label class="day-option">
+                            <input type="checkbox" value="2">
+                            <span class="day-label">Mar</span>
+                        </label>
+                        <label class="day-option">
+                            <input type="checkbox" value="3">
+                            <span class="day-label">Mer</span>
+                        </label>
+                        <label class="day-option">
+                            <input type="checkbox" value="4">
+                            <span class="day-label">Jeu</span>
+                        </label>
+                        <label class="day-option">
+                            <input type="checkbox" value="5">
+                            <span class="day-label">Ven</span>
+                        </label>
+                        <label class="day-option">
+                            <input type="checkbox" value="6" checked>
+                            <span class="day-label">Sam</span>
+                        </label>
+                        <label class="day-option">
+                            <input type="checkbox" value="0" checked>
+                            <span class="day-label">Dim</span>
+                        </label>
+                    </div>
+                    <small class="form-hint">Sélectionnez les jours où vous souhaitez recevoir votre dose</small>
+                </div>
+            </div>
+            
+            <div class="setup-footer">
+                <button id="start-btn" class="main-button">
+                    <i class="fas fa-play-circle"></i>
+                    GÉNÉRER MON FLUX
+                </button>
+                <p class="setup-note">
+                    <i class="fas fa-info-circle"></i>
+                    Le fichier watchlist_[pseudo].csv doit être présent sur le serveur
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interface principale -->
+    <main id="main-content" class="hidden">
+        <!-- Navigation -->
+        <nav class="main-nav">
+            <div class="nav-container">
+                <div class="nav-brand" id="nav-logo">
+                    <span class="nav-icon">🎬</span>
+                    <h1 class="nav-title">Cine<span class="logo-accent">Feed</span></h1>
+                </div>
+                
+                <div class="nav-controls">
+                    <div class="nav-tabs">
+                        <button class="nav-tab active" data-section="dose-section">
+                            <i class="fas fa-home"></i>
+                            <span>Dose</span>
+                        </button>
+                        <button class="nav-tab" data-section="match-section">
+                            <i class="fas fa-fire"></i>
+                            <span>Match</span>
+                        </button>
+                        <button class="nav-tab" data-section="discovery-section">
+                            <i class="fas fa-compass"></i>
+                            <span>Découverte</span>
+                        </button>
+                        <button class="nav-tab" data-section="fav-section">
+                            <i class="fas fa-star"></i>
+                            <span>Favoris</span>
+                        </button>
+                    </div>
+                    
+                    <div class="nav-actions">
+                        <button id="settings-btn" class="nav-action-btn" title="Paramètres">
+                            <i class="fas fa-cog"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Section Dose du jour -->
+        <section id="dose-section" class="content-section active">
+            <div class="dose-container">
+                <div class="dose-header">
+                    <div class="timer-card">
+                        <div class="timer-label">
+                            <i class="fas fa-clock"></i>
+                            PROCHAINE DOSE DANS
+                        </div>
+                        <div class="timer-display" id="timer-clock">00:00:00</div>
+                        <div class="timer-progress">
+                            <div class="progress-bar" id="dose-progress"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="user-info">
+                        <div class="user-avatar">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="user-details">
+                            <span class="username" id="current-user">Invité</span>
+                            <span class="user-stats">
+                                <i class="fas fa-film"></i>
+                                <span id="watchlist-count">0</span> films dans la liste
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="film-card dose-film">
+                    <div class="film-poster-container">
+                        <div class="poster-frame">
+                            <img id="film-poster" src="https://via.placeholder.com/400x600/1a1a1a/ffffff?text=POSTER" alt="Poster du film" class="film-poster-img">
+                            <div class="poster-overlay">
+                                <span class="year-badge" id="film-year">----</span>
+                            </div>
+                        </div>
+                        <div class="poster-effects">
+                            <div class="glow-effect"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="film-details">
+                        <div class="film-header">
+                            <h2 class="film-title" id="film-title">CHARGEMENT...</h2>
+                            <div class="film-meta">
+                                <span class="meta-item" id="film-director">
+                                    <i class="fas fa-user"></i> Chargement...
+                                </span>
+                                <span class="meta-item" id="film-duration">
+                                    <i class="fas fa-clock"></i> -- min
+                                </span>
+                                <span class="meta-item" id="film-rating">
+                                    <i class="fas fa-star"></i> --
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div class="film-description">
+                            <h3 class="section-title">
+                                <i class="fas fa-quote-left"></i> Synopsis
+                            </h3>
+                            <p class="film-plot" id="film-plot">
+                                Chargement du résumé...
+                            </p>
+                        </div>
+                        
+                        <div class="film-genres" id="film-genres">
+                            <span class="genre-tag">Chargement...</span>
+                        </div>
+                        
+                        <div class="film-actions">
+                            <button id="streaming-btn" class="action-btn primary-btn" disabled>
+                                <i class="fas fa-play-circle"></i>
+                                <span class="btn-text">Analyse du flux...</span>
+                            </button>
+                            <button id="letterboxd-btn" class="action-btn outline-btn">
+                                <i class="fas fa-external-link-alt"></i>
+                                Letterboxd
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section Mode Match -->
+        <section id="match-section" class="content-section">
+            <div class="match-container">
+                <div class="match-header">
+                    <h2 class="section-title">
+                        <i class="fas fa-fire"></i> Mode Match
+                    </h2>
+                    <p class="section-subtitle">Swipez pour découvrir des films qui vous correspondent</p>
+                    
+                    <div class="match-stats">
+                        <div class="stat-item">
+                            <span class="stat-value" id="match-likes">0</span>
+                            <span class="stat-label">J'aime</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="match-dislikes">0</span>
+                            <span class="stat-label">J'aime pas</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="match-favs">0</span>
+                            <span class="stat-label">Favoris</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="match-card-container">
+                    <div class="match-card" id="current-match-card">
+                        <div class="match-poster-container">
+                            <img id="match-poster" src="https://via.placeholder.com/350x525/1a1a1a/ffffff?text=POSTER" alt="Film poster" class="match-poster-img">
+                            <div class="match-overlay">
+                                <div class="match-info">
+                                    <h3 class="match-film-title" id="match-title">Chargement...</h3>
+                                    <div class="match-meta" id="match-meta">
+                                        <span class="match-year">----</span>
+                                        <span class="match-duration">-- min</span>
+                                        <span class="match-rating">★ --</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="match-description-container">
+                            <p class="match-description" id="match-description">
+                                Chargement de la description...
+                            </p>
+                        </div>
+                        
+                        <div class="match-actions">
+                            <button id="match-dislike" class="match-action-btn dislike-btn">
+                                <i class="fas fa-times"></i>
+                            </button>
+                            <button id="match-favorite" class="match-action-btn favorite-btn">
+                                <i class="fas fa-star"></i>
+                            </button>
+                            <button id="match-like" class="match-action-btn like-btn">
+                                <i class="fas fa-heart"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="match-instructions">
+                        <p><i class="fas fa-hand-point-left"></i> Swipez ou cliquez sur les boutons</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Overlay de match réussi -->
+            <div id="match-success-overlay" class="match-overlay hidden">
+                <div class="match-success-card">
+                    <div class="match-success-header">
+                        <div class="success-icon">
+                            <i class="fas fa-heart"></i>
+                        </div>
+                        <h2 class="success-title">MATCH !</h2>
+                    </div>
+                    
+                    <div class="match-success-body">
+                        <h3 class="matched-film-title" id="matched-movie-title">Film</h3>
+                        <p class="matched-film-description">Recherche des options de streaming...</p>
+                        
+                        <div class="loading-container">
+                            <div class="loading-bar">
+                                <div class="loading-progress" id="match-loader-bar"></div>
+                            </div>
+                            <p class="loading-text" id="match-status-text">Analyse des serveurs...</p>
+                        </div>
+                        
+                        <div class="streaming-options" id="streaming-options">
+                            <!-- Les options de streaming seront ajoutées ici -->
+                        </div>
+                    </div>
+                    
+                    <div class="match-success-actions">
+                        <button id="btn-open-gomovies" class="action-btn primary-btn hidden">
+                            <i class="fas fa-play"></i> REGARDER MAINTENANT
+                        </button>
+                        <button id="btn-close-match" class="action-btn outline-btn">
+                            <i class="fas fa-redo"></i> Continuer
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section Découverte -->
+        <section id="discovery-section" class="content-section">
+            <div class="discovery-container">
+                <div class="discovery-header">
+                    <h2 class="section-title">
+                        <i class="fas fa-compass"></i> Mode Découverte
+                    </h2>
+                    <p class="section-subtitle">Explorez des chefs-d'œuvre du cinéma hors de votre watchlist</p>
+                    
+                    <div class="discovery-controls">
+                        <button class="refresh-btn" id="refresh-discovery">
+                            <i class="fas fa-sync-alt"></i> Nouvelle découverte
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Carte de découverte -->
+                <div class="discovery-card">
+                    <div class="discovery-poster-container">
+                        <img id="discovery-poster" src="https://via.placeholder.com/400x600/1a1a1a/ffffff?text=POSTER" alt="Film de découverte" class="discovery-poster-img">
+                        <div class="discovery-badges">
+                            <span class="discovery-badge cult" id="discovery-cult-badge">
+                                <i class="fas fa-fire"></i> CULTE
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="discovery-details">
+                        <div class="discovery-header-info">
+                            <h3 class="discovery-title" id="discovery-title">Chargement...</h3>
+                            <div class="discovery-meta">
+                                <span class="meta-item" id="discovery-year">----</span>
+                                <span class="meta-item" id="discovery-director">---</span>
+                                <span class="meta-item" id="discovery-country">---</span>
+                                <span class="meta-item" id="discovery-duration">-- min</span>
+                            </div>
+                            <div class="discovery-rating">
+                                <div class="rating-stars" id="discovery-rating">
+                                    <!-- Étoiles de notation -->
+                                </div>
+                                <span class="rating-text" id="discovery-rating-text"></span>
+                            </div>
+                        </div>
+                        
+                        <div class="discovery-description">
+                            <h4 class="section-title">
+                                <i class="fas fa-info-circle"></i> Pourquoi découvrir ce film ?
+                            </h4>
+                            <p class="discovery-plot" id="discovery-plot">
+                                Chargement de la description...
+                            </p>
+                        </div>
+                        
+                        <div class="discovery-actions">
+                            <button id="discovery-watch" class="action-btn primary-btn">
+                                <i class="fas fa-play"></i> Regarder maintenant
+                            </button>
+                            <button id="discovery-add-to-watchlist" class="action-btn secondary-btn">
+                                <i class="fas fa-plus"></i> Ajouter à ma watchlist
+                            </button>
+                        </div>
+                        
+                        <div class="discovery-fun-fact" id="discovery-fun-fact">
+                            <i class="fas fa-lightbulb"></i>
+                            <span>Chargement d'un fait intéressant...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section Favoris -->
+        <section id="fav-section" class="content-section">
+            <div class="favorites-container">
+                <div class="favorites-header">
+                    <h2 class="section-title">
+                        <i class="fas fa-star"></i> Mes Favoris
+                    </h2>
+                    <div class="favorites-stats">
+                        <span class="stats-item" id="total-favorites">0 films</span>
+                        <span class="stats-item" id="total-hours">0 heures</span>
+                        <button class="export-btn" id="export-favorites">
+                            <i class="fas fa-download"></i> Exporter
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="favorites-grid" id="fav-list">
+                    <!-- Les favoris seront ajoutés ici dynamiquement -->
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <i class="fas fa-star"></i>
+                        </div>
+                        <h3>Aucun favoris</h3>
+                        <p>Ajoutez des films à vos favoris en utilisant le mode Match ou Découverte</p>
+                    </div>
+                </div>
+                
+                <div class="favorites-insights hidden" id="favorites-insights">
+                    <h4 class="section-title">
+                        <i class="fas fa-chart-line"></i> Vos tendances
+                    </h4>
+                    <div class="insights-grid">
+                        <div class="insight-card">
+                            <div class="insight-icon">
+                                <i class="fas fa-film"></i>
+                            </div>
+                            <div class="insight-content">
+                                <h5>Genre préféré</h5>
+                                <p id="top-genre">--</p>
+                            </div>
+                        </div>
+                        <div class="insight-card">
+                            <div class="insight-icon">
+                                <i class="fas fa-calendar"></i>
+                            </div>
+                            <div class="insight-content">
+                                <h5>Décennie favorite</h5>
+                                <p id="top-decade">--</p>
+                            </div>
+                        </div>
+                        <div class="insight-card">
+                            <div class="insight-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="insight-content">
+                                <h5>Durée moyenne</h5>
+                                <p id="avg-duration">-- min</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Modal des paramètres -->
+        <div id="settings-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3><i class="fas fa-cog"></i> Paramètres</h3>
+                    <button class="modal-close" id="close-settings">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="modal-body">
+                    <div class="settings-section">
+                        <h4 class="settings-title">
+                            <i class="fas fa-user"></i> Profil
+                        </h4>
+                        <div class="settings-group">
+                            <label for="settings-username" class="settings-label">
+                                Pseudo Letterboxd
+                            </label>
+                            <input type="text" id="settings-username" class="settings-input">
+                        </div>
+                    </div>
+                    
+                    <div class="settings-section">
+                        <h4 class="settings-title">
+                            <i class="fas fa-database"></i> Données
+                        </h4>
+                        <div class="settings-group">
+                            <button id="export-data" class="settings-btn">
+                                <i class="fas fa-download"></i> Exporter mes données
+                            </button>
+                            <button id="reset-data" class="settings-btn danger">
+                                <i class="fas fa-trash"></i> Réinitialiser
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button id="save-settings" class="action-btn primary-btn">
+                        <i class="fas fa-save"></i> Enregistrer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Notification toast -->
+    <div id="toast" class="toast hidden">
+        <div class="toast-content">
+            <span class="toast-icon"></span>
+            <span class="toast-message"></span>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="script.js"></script>
+</body>
+</html>
